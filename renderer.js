@@ -133,17 +133,17 @@
       g.imageSmoothingEnabled = true;
       g.imageSmoothingQuality = 'high';
       g.filter = filterStr;
-      // Draw padded so heavy blur edges never vignette inward
-      const pad = 76;
+      // Draw padded so blur edges never vignette inward
+      const pad = 44;
       g.drawImage(img, -pad, -pad, mw + pad * 2, mh + pad * 2);
       g.filter = 'none';
       return g.getImageData(0, 0, mw, mh).data;
     };
 
-    // 3.5px pre-filter near top-left, ramping smoothly to 45px optical blur on the right side
+    // 3.5px pre-filter eliminates JPEG blockiness/grain while keeping near-corner edges crisp
     const tSharp = makeTier('blur(3.5px)');
-    const tMed = makeTier('blur(17px)');
-    const tSoft = makeTier('blur(45px)');
+    const tMed = makeTier('blur(15px)');
+    const tSoft = makeTier('blur(36px)');
 
     const out = document.createElement('canvas');
     out.width = mw;
@@ -160,14 +160,14 @@
     };
 
     for (let y = 0; y < mh; y++) {
-      // Normalized distance from top-left corner (0, 0), weighted toward the right side
+      // Normalized distance from top-left corner (0, 0)
       const dy = y / (mh - 1);
       for (let x = 0; x < mw; x++) {
         const dx = x / (mw - 1);
-        const dist = Math.hypot(dx * 1.05, dy * 0.58);
+        const dist = Math.hypot(dx * 0.92, dy * 0.68);
 
-        const wMed = smoothstep(0.18, 0.55, dist);
-        const wSoft = smoothstep(0.42, 0.90, dist);
+        const wMed = smoothstep(0.18, 0.58, dist);
+        const wSoft = smoothstep(0.46, 0.98, dist);
 
         const idx = (y * mw + x) * 4;
         // Use pure grayscale luminance so zero chroma/JPEG color noise survives
