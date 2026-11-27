@@ -137,9 +137,9 @@
       return g.getImageData(0, 0, mw, mh).data;
     };
 
-    const tSharp = makeTier('contrast(1.22)');
-    const tMed = makeTier('blur(9px)');
-    const tSoft = makeTier('blur(24px)');
+    const tRaw = makeTier('none');
+    const tMed = makeTier('blur(10px)');
+    const tSoft = makeTier('blur(28px)');
 
     const out = document.createElement('canvas');
     out.width = mw;
@@ -162,12 +162,16 @@
         const dx = x / (mw - 1);
         const dist = Math.hypot(dx * 0.92, dy * 0.68); // 0 at bottom-left -> ~1.15 at top-right
 
-        const wMed = smoothstep(0.18, 0.58, dist);
-        const wSoft = smoothstep(0.46, 0.98, dist);
+        const wMed = smoothstep(0.20, 0.56, dist);
+        const wSoft = smoothstep(0.46, 0.96, dist);
 
         const idx = (y * mw + x) * 4;
         for (let ch = 0; ch < 3; ch++) {
-          const v0 = tSharp[idx + ch];
+          // Tighten shadow edge near the corner via crisp S-curve (keeps dark/light levels natural)
+          const l = tRaw[idx + ch] / 255;
+          const crispT = smoothstep(0.50, 0.78, l);
+          const v0 = 92 + crispT * (246 - 92);
+
           const v1 = tMed[idx + ch];
           const v2 = tSoft[idx + ch];
           const m01 = v0 + (v1 - v0) * wMed;
