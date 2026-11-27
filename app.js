@@ -338,7 +338,7 @@
     let pinchLastMid = null;
 
     stage.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.stage-hud')) return;
+      if (e.target.closest('#zoomBadge')) return;
       stage.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
@@ -405,11 +405,11 @@
 
     // Double-click or click zoom badge to smoothly re-center & fit
     stage.addEventListener('dblclick', (e) => {
-      if (e.target.closest('.stage-hud')) return;
+      if (e.target.closest('#zoomBadge')) return;
       fitCanvasToStage();
     });
 
-    $('zoomBadgeBtn').addEventListener('click', () => {
+    $('zoomBadge').addEventListener('click', () => {
       fitCanvasToStage();
     });
 
