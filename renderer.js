@@ -119,27 +119,31 @@
   let shadowLoadListeners = [];
 
   function buildProgressiveShadowCanvas(img) {
-    // Optical penumbra: sharper & more defined near the bottom-left source corner,
-    // progressively softer and more defocused as distance from the corner increases.
-    const mw = 640;
-    const mh = Math.max(320, Math.round((img.naturalHeight / img.naturalWidth) * mw));
+    // Optical penumbra: clean & defined near the top-left source corner,
+    // progressively softer and more defocused as distance increases.
+    // Pre-filtering at 960px removes all JPEG compression grain & blotches.
+    const mw = 960;
+    const mh = Math.max(480, Math.round((img.naturalHeight / img.naturalWidth) * mw));
 
     const makeTier = (filterStr) => {
       const c = document.createElement('canvas');
       c.width = mw;
       c.height = mh;
       const g = c.getContext('2d');
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = 'high';
       g.filter = filterStr;
-      // Draw slightly padded so blur edges never vignette inward
-      const pad = 28;
+      // Draw padded so blur edges never vignette inward
+      const pad = 44;
       g.drawImage(img, -pad, -pad, mw + pad * 2, mh + pad * 2);
       g.filter = 'none';
       return g.getImageData(0, 0, mw, mh).data;
     };
 
-    const tSharp = makeTier('contrast(1.22)');
-    const tMed = makeTier('blur(9px)');
-    const tSoft = makeTier('blur(24px)');
+    // 3.5px pre-filter eliminates JPEG blockiness/grain while keeping near-corner edges crisp
+    const tSharp = makeTier('blur(3.5px)');
+    const tMed = makeTier('blur(15px)');
+    const tSoft = makeTier('blur(36px)');
 
     const out = document.createElement('canvas');
     out.width = mw;
@@ -166,13 +170,16 @@
         const wSoft = smoothstep(0.46, 0.98, dist);
 
         const idx = (y * mw + x) * 4;
-        for (let ch = 0; ch < 3; ch++) {
-          const v0 = tSharp[idx + ch];
-          const v1 = tMed[idx + ch];
-          const v2 = tSoft[idx + ch];
-          const m01 = v0 + (v1 - v0) * wMed;
-          d[idx + ch] = Math.round(m01 + (v2 - m01) * wSoft);
-        }
+        // Use pure grayscale luminance so zero chroma/JPEG color noise survives
+        const v0 = 0.299 * tSharp[idx] + 0.587 * tSharp[idx + 1] + 0.114 * tSharp[idx + 2];
+        const v1 = 0.299 * tMed[idx] + 0.587 * tMed[idx + 1] + 0.114 * tMed[idx + 2];
+        const v2 = 0.299 * tSoft[idx] + 0.587 * tSoft[idx + 1] + 0.114 * tSoft[idx + 2];
+        const m01 = v0 + (v1 - v0) * wMed;
+        const val = Math.round(m01 + (v2 - m01) * wSoft);
+
+        d[idx] = val;
+        d[idx + 1] = val;
+        d[idx + 2] = val;
         d[idx + 3] = 255;
       }
     }
@@ -267,6 +274,8 @@
     }
 
     ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     if (opts.flipX) {
       ctx.translate(w, 0);
       ctx.scale(-1, 1);
