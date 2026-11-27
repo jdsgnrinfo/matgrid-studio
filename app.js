@@ -409,7 +409,7 @@
       fitCanvasToStage();
     });
 
-    $('zoomBadge').addEventListener('click', () => {
+    $('zoomBadgeBtn').addEventListener('click', () => {
       fitCanvasToStage();
     });
 
