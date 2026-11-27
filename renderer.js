@@ -114,20 +114,86 @@
 
   let shadowImage = null;
   let shadowImageLoaded = false;
+  let shadowProgressiveCanvas = null;
   let shadowLightMaskCanvas = null;
   let shadowLoadListeners = [];
 
-  function buildDirectionalLightMask(img) {
+  function buildProgressiveShadowCanvas(img) {
+    // Optical penumbra: sharper & more defined near the bottom-left source corner,
+    // progressively softer and more defocused as distance from the corner increases.
+    const mw = 640;
+    const mh = Math.max(320, Math.round((img.naturalHeight / img.naturalWidth) * mw));
+
+    const makeTier = (filterStr) => {
+      const c = document.createElement('canvas');
+      c.width = mw;
+      c.height = mh;
+      const g = c.getContext('2d');
+      g.filter = filterStr;
+      // Draw slightly padded so blur edges never vignette inward
+      const pad = 28;
+      g.drawImage(img, -pad, -pad, mw + pad * 2, mh + pad * 2);
+      g.filter = 'none';
+      return g.getImageData(0, 0, mw, mh).data;
+    };
+
+    const tSharp = makeTier('contrast(1.22)');
+    const tMed = makeTier('blur(9px)');
+    const tSoft = makeTier('blur(24px)');
+
+    const out = document.createElement('canvas');
+    out.width = mw;
+    out.height = mh;
+    const og = out.getContext('2d');
+    const outImg = og.createImageData(mw, mh);
+    const d = outImg.data;
+
+    const smoothstep = (e0, e1, x) => {
+      let t = (x - e0) / (e1 - e0);
+      if (t < 0) t = 0;
+      else if (t > 1) t = 1;
+      return t * t * (3 - 2 * t);
+    };
+
+    for (let y = 0; y < mh; y++) {
+      // Normalized distance from bottom-left corner (0, 1)
+      const dy = (mh - 1 - y) / (mh - 1);
+      for (let x = 0; x < mw; x++) {
+        const dx = x / (mw - 1);
+        const dist = Math.hypot(dx * 0.92, dy * 0.68); // 0 at bottom-left -> ~1.15 at top-right
+
+        const wMed = smoothstep(0.18, 0.58, dist);
+        const wSoft = smoothstep(0.46, 0.98, dist);
+
+        const idx = (y * mw + x) * 4;
+        for (let ch = 0; ch < 3; ch++) {
+          const v0 = tSharp[idx + ch];
+          const v1 = tMed[idx + ch];
+          const v2 = tSoft[idx + ch];
+          const m01 = v0 + (v1 - v0) * wMed;
+          d[idx + ch] = Math.round(m01 + (v2 - m01) * wSoft);
+        }
+        d[idx + 3] = 255;
+      }
+    }
+
+    og.putImageData(outImg, 0, 0);
+    return out;
+  }
+
+  function buildDirectionalLightMask(sourceCanvasOrImg) {
     // Build a smooth offscreen sunlight glow mask that strictly follows
-    // the lit openings of the window shadow image, brightest on the left
+    // the lit openings of the progressive shadow map, brightest on the left
     // and tapering naturally toward the right.
+    const srcW = sourceCanvasOrImg.naturalWidth || sourceCanvasOrImg.width;
+    const srcH = sourceCanvasOrImg.naturalHeight || sourceCanvasOrImg.height;
     const mw = 512;
-    const mh = Math.max(256, Math.round((img.naturalHeight / img.naturalWidth) * mw));
+    const mh = Math.max(256, Math.round((srcH / srcW) * mw));
     const c = document.createElement('canvas');
     c.width = mw;
     c.height = mh;
     const g = c.getContext('2d');
-    g.drawImage(img, 0, 0, mw, mh);
+    g.drawImage(sourceCanvasOrImg, 0, 0, mw, mh);
 
     const imgData = g.getImageData(0, 0, mw, mh);
     const d = imgData.data;
@@ -162,24 +228,27 @@
   }
 
   function ensureShadowImage(onReady) {
-    if (shadowImageLoaded && shadowImage) return shadowImage;
+    if (shadowImageLoaded && shadowProgressiveCanvas) return shadowProgressiveCanvas;
     if (onReady) shadowLoadListeners.push(onReady);
     if (!shadowImage && global.MATGRID_WINDOW_SHADOW_URI) {
       shadowImage = new Image();
       shadowImage.onload = () => {
         shadowImageLoaded = true;
-        shadowLightMaskCanvas = buildDirectionalLightMask(shadowImage);
+        shadowProgressiveCanvas = buildProgressiveShadowCanvas(shadowImage);
+        shadowLightMaskCanvas = buildDirectionalLightMask(shadowProgressiveCanvas);
         const cbs = shadowLoadListeners.slice();
         shadowLoadListeners = [];
         cbs.forEach(fn => fn());
       };
       shadowImage.src = global.MATGRID_WINDOW_SHADOW_URI;
     }
-    return shadowImageLoaded ? shadowImage : null;
+    return shadowImageLoaded ? shadowProgressiveCanvas : null;
   }
 
   function drawWindowLightingOverlay(ctx, img, w, h, opts) {
-    const imgRatio = img.naturalWidth / img.naturalHeight;
+    const srcW = img.naturalWidth || img.width;
+    const srcH = img.naturalHeight || img.height;
+    const imgRatio = srcW / srcH;
     const canvasRatio = w / h;
     let drawW = w;
     let drawH = h;
