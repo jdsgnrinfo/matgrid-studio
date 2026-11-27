@@ -116,10 +116,6 @@
               </div>
               <p class="help-text">Píxeles por pulgada exactos del panel (sin escalado del SO).</p>
             </div>
-
-            <div class="ds-callout">
-              <strong>Escala 1:1 real:</strong> Al establecer el wallpaper en Windows o macOS, selecciona <em>"Rellenar"</em> o <em>"Centrar"</em> usando la resolución nativa exacta del monitor.
-            </div>
           </section>
 
           <!-- TAB 2: CUADRÍCULA -->
@@ -409,7 +405,10 @@
             <span class="hud-val tabular" id="metricGrid">—</span>
           </div>
           <span class="hud-sep" aria-hidden="true"></span>
-          <button id="zoomBadge" class="hud-zoom tabular" title="Doble clic en el lienzo o clic aquí para centrar">100%</button>
+          <button id="zoomBadgeBtn" class="hud-item hud-zoom-btn" title="Clic aquí o doble clic en el lienzo para centrar">
+            <span class="hud-label">Zoom</span>
+            <span class="hud-val tabular" id="zoomBadge">100%</span>
+          </button>
         </div>
       </main>
     </div>
