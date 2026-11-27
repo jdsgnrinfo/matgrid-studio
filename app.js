@@ -94,6 +94,7 @@
     directPpi: 108.8,
 
     unit: 'cm',
+    gridStyle: 'cutting-mat',
     marginCm: 1.8,
     majorEvery: 5,
     showSubgrid: false,
@@ -453,6 +454,39 @@
       scheduleRender();
     });
 
+    // Dynamic Grid Style selector from window.MATGRID_GRID_STYLES registry
+    const gridStyleGrid = $('gridStyleGrid');
+    if (gridStyleGrid && Array.isArray(window.MATGRID_GRID_STYLES)) {
+      gridStyleGrid.innerHTML = '';
+      for (const gs of window.MATGRID_GRID_STYLES) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'grid-style-card';
+        btn.dataset.gridStyleId = gs.id;
+        btn.title = gs.description || gs.name;
+        btn.innerHTML = `
+          <span class="grid-style-thumb">${gs.previewSvg || ''}</span>
+          <span>${gs.name}</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.gridStyle = gs.id;
+          // Apply natural ruler edge defaults when switching between styles
+          if (gs.id === 'blueprint-arcs') {
+            state.showNumbersTop = false;
+            state.showNumbersBottom = true;
+            state.rotateSideNumbers = false;
+          } else if (gs.id === 'cutting-mat') {
+            state.showNumbersTop = true;
+            state.showNumbersBottom = false;
+            state.rotateSideNumbers = true;
+          }
+          syncUIFromState();
+          scheduleRender();
+        });
+        gridStyleGrid.appendChild(btn);
+      }
+    }
+
     const themeGrid = $('themeGrid');
     themeGrid.innerHTML = '';
     for (const t of THEMES) {
@@ -520,6 +554,10 @@
 
     document.querySelectorAll('#unitGroup .ds-tab').forEach(b => {
       b.classList.toggle('active', b.dataset.unit === state.unit);
+    });
+
+    document.querySelectorAll('.grid-style-card').forEach(c => {
+      c.classList.toggle('active', c.dataset.gridStyleId === (state.gridStyle || 'cutting-mat'));
     });
 
     $('marginCm').value = state.marginCm;
