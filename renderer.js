@@ -140,10 +140,10 @@
       return g.getImageData(0, 0, mw, mh).data;
     };
 
-    // 3.5px pre-filter near top-left, ramping to strong 58px optical blur on the right side
+    // 3.5px pre-filter near top-left, ramping smoothly to 45px optical blur on the right side
     const tSharp = makeTier('blur(3.5px)');
-    const tMed = makeTier('blur(20px)');
-    const tSoft = makeTier('blur(58px)');
+    const tMed = makeTier('blur(17px)');
+    const tSoft = makeTier('blur(45px)');
 
     const out = document.createElement('canvas');
     out.width = mw;
@@ -164,10 +164,10 @@
       const dy = y / (mh - 1);
       for (let x = 0; x < mw; x++) {
         const dx = x / (mw - 1);
-        const dist = Math.hypot(dx * 1.15, dy * 0.55);
+        const dist = Math.hypot(dx * 1.05, dy * 0.58);
 
-        const wMed = smoothstep(0.16, 0.52, dist);
-        const wSoft = smoothstep(0.36, 0.85, dist);
+        const wMed = smoothstep(0.18, 0.55, dist);
+        const wSoft = smoothstep(0.42, 0.90, dist);
 
         const idx = (y * mw + x) * 4;
         // Use pure grayscale luminance so zero chroma/JPEG color noise survives
