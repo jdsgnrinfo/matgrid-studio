@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MatGrid Studio — Generador de Wallpapers con Escala Real en cm</title>
+  <title>MatGrid Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -11,33 +11,16 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Nexo Core Sticky Topbar -->
+    <!-- Nexo Core Sticky Topbar (minimal) -->
     <header class="arc-topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
           <span class="brand-grid"></span>
           <span class="brand-tri"></span>
         </div>
-        <div class="brand-copy">
-          <div class="brand-title-row">
-            <h1>MatGrid Studio</h1>
-            <span class="ds-badge ds-badge-blue">1:1 cm</span>
-          </div>
-          <p class="brand-sub">Wallpapers técnicos con cuadrícula física calibrada</p>
-        </div>
-      </div>
-
-      <div class="topbar-center">
-        <div class="profile-pill">
-          <label for="profileSelect" class="sr-only">Perfil guardado</label>
-          <select id="profileSelect" class="profile-select" title="Perfiles de pantalla guardados"></select>
-          <span class="pill-sep" aria-hidden="true"></span>
-          <button id="btnSaveProfile" class="ds-btn ds-btn-ghost ds-btn-sm" title="Guardar configuración actual como perfil">
-            Guardar
-          </button>
-          <button id="btnDeleteProfile" class="ds-btn ds-btn-ghost ds-btn-sm ds-btn-icon-sm" title="Eliminar perfil seleccionado" aria-label="Eliminar perfil">
-            ✕
-          </button>
+        <div class="brand-title-row">
+          <h1>MatGrid Studio</h1>
+          <span class="ds-badge ds-badge-blue">1:1 cm</span>
         </div>
       </div>
 
@@ -75,10 +58,10 @@
           <section class="tab-panel active" id="tab-screen">
             <div class="control-group">
               <div class="group-header">
-                <label for="presetSelect">Equipo / Monitor</label>
+                <label>Equipo / Monitor</label>
                 <button id="btnDetectScreen" class="link-btn" title="Detectar resolución del monitor actual">Detectar actual</button>
               </div>
-              <select id="presetSelect" class="ds-select"></select>
+              <div class="ds-dropdown" id="presetDropdown"></div>
             </div>
 
             <div class="control-group">
@@ -240,11 +223,8 @@
             </div>
 
             <div class="control-group">
-              <label for="originCorner">Esquina de origen (0, 0)</label>
-              <select id="originCorner" class="ds-select">
-                <option value="bottom-left">Inferior izquierda (clásico)</option>
-                <option value="top-left">Superior izquierda</option>
-              </select>
+              <label>Esquina de origen (0, 0)</label>
+              <div class="ds-dropdown" id="originDropdown"></div>
             </div>
           </section>
 
@@ -411,32 +391,21 @@
               </div>
               <div class="mt-8">
                 <span class="sub-label">Posición del bloque secundario</span>
-                <select id="notePosition" class="ds-select">
-                  <option value="bottom-right">Inferior derecha</option>
-                  <option value="bottom-left">Inferior izquierda</option>
-                  <option value="top-right">Superior derecha</option>
-                </select>
+                <div class="ds-dropdown" id="notePositionDropdown"></div>
               </div>
             </div>
           </section>
         </div>
       </aside>
 
-      <!-- Live Preview Stage Card -->
-      <main class="stage-card">
-        <div class="stage-toolbar">
-          <div class="ds-badge ds-badge-neutral tabular" id="stageSummary">2560 × 1440 px · 27.0" · 108.8 PPI · 56 × 30 cm</div>
-          <div class="ds-tabs ds-tabs-compact">
-            <button id="btnZoomFit" class="ds-tab active">Ajustar</button>
-            <button id="btnZoom100" class="ds-tab">100% px</button>
-          </div>
-        </div>
-
-        <div class="canvas-viewport" id="canvasViewport">
+      <!-- Figma-Style Infinite Canvas Stage -->
+      <main class="infinite-stage" id="infiniteStage" aria-label="Lienzo infinito interactivo">
+        <div class="canvas-world" id="canvasWorld">
           <div class="canvas-frame" id="canvasFrame">
             <canvas id="previewCanvas"></canvas>
           </div>
         </div>
+        <button id="zoomBadge" class="zoom-hud tabular" title="Doble clic en el lienzo o clic aquí para centrar">100%</button>
       </main>
     </div>
   </div>
