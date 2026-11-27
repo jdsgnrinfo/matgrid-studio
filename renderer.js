@@ -294,98 +294,32 @@
       ? (m.offsetY + m.gridH - r * m.pxPerUnit)
       : (m.offsetY + r * m.pxPerUnit);
 
-    // 2. Sub-grid (0.5 unit)
-    if (cfg.showSubgrid && m.pxPerUnit >= 18) {
-      const lw = strokeScale;
-      ctx.beginPath();
-      ctx.strokeStyle = rgba(cfg.lineColor, 0.065 * opacityMul);
-      ctx.lineWidth = lw;
-      for (let c = 0; c < m.cols; c++) {
-        const x = snap(xOfCol(c + 0.5), lw);
-        ctx.moveTo(x, m.offsetY);
-        ctx.lineTo(x, m.offsetY + m.gridH);
-      }
-      for (let r = 0; r < m.rows; r++) {
-        const y = snap(yOfRowFromTop(r + 0.5), lw);
-        ctx.moveTo(m.offsetX, y);
-        ctx.lineTo(m.offsetX + m.gridW, y);
-      }
-      ctx.stroke();
-    }
+    const labelFontSize = Math.max(
+      8,
+      Math.min(
+        Math.round(m.pxPerUnit * 0.25),
+        Math.round(Math.min(m.offsetX, m.offsetY) * 0.46),
+        22
+      )
+    );
 
-    // 3. Minor grid (every 1 unit, skipping majors)
-    {
-      const lw = strokeScale;
-      ctx.beginPath();
-      ctx.strokeStyle = rgba(cfg.lineColor, 0.16 * opacityMul);
-      ctx.lineWidth = lw;
-      for (let c = 1; c < m.cols; c++) {
-        if (c % majorEvery === 0) continue;
-        const x = snap(xOfCol(c), lw);
-        ctx.moveTo(x, m.offsetY);
-        ctx.lineTo(x, m.offsetY + m.gridH);
-      }
-      for (let r = 1; r < m.rows; r++) {
-        if (r % majorEvery === 0) continue;
-        const y = snap(yOfOriginRow(r), lw);
-        ctx.moveTo(m.offsetX, y);
-        ctx.lineTo(m.offsetX + m.gridW, y);
-      }
-      ctx.stroke();
-    }
+    const gridStyle = global.getMatGridStyle ? global.getMatGridStyle(cfg.gridStyle) : null;
+    const helpers = {
+      rgba,
+      snap,
+      xOfCol,
+      yOfRowFromTop,
+      yOfOriginRow,
+      strokeScale,
+      opacityMul,
+      majorEvery,
+      isBottomOrigin,
+      labelFontSize,
+    };
 
-    // 4. Major grid (every majorEvery units + outer boundary)
-    {
-      const lw = strokeScale;
-      ctx.beginPath();
-      ctx.strokeStyle = rgba(cfg.lineColor, 0.40 * opacityMul);
-      ctx.lineWidth = lw;
-      for (let c = 0; c <= m.cols; c++) {
-        if (c !== 0 && c !== m.cols && c % majorEvery !== 0) continue;
-        const x = snap(xOfCol(c), lw);
-        ctx.moveTo(x, m.offsetY);
-        ctx.lineTo(x, m.offsetY + m.gridH);
-      }
-      for (let r = 0; r <= m.rows; r++) {
-        if (r !== 0 && r !== m.rows && r % majorEvery !== 0) continue;
-        const y = snap(yOfOriginRow(r), lw);
-        ctx.moveTo(m.offsetX, y);
-        ctx.lineTo(m.offsetX + m.gridW, y);
-      }
-      ctx.stroke();
-    }
-
-    // 5. Angle guides from origin (15°, 30°, 45°, 60°, 75°)
-    if (cfg.showAngles) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(m.offsetX, m.offsetY, m.gridW, m.gridH);
-      ctx.clip();
-
-      const ox = m.offsetX;
-      const oy = isBottomOrigin ? (m.offsetY + m.gridH) : m.offsetY;
-      const maxLen = Math.hypot(m.gridW, m.gridH) * 1.1;
-      const angles = [15, 30, 45, 60, 75];
-
-      for (const deg of angles) {
-        const rad = (deg * Math.PI) / 180;
-        const dx = Math.cos(rad) * maxLen;
-        const dy = Math.sin(rad) * maxLen * (isBottomOrigin ? -1 : 1);
-
-        ctx.beginPath();
-        ctx.lineWidth = strokeScale;
-        if (deg === 45) {
-          ctx.setLineDash([]);
-          ctx.strokeStyle = rgba(cfg.lineColor, 0.42 * opacityMul);
-        } else {
-          ctx.setLineDash([4 * strokeScale, 4 * strokeScale]);
-          ctx.strokeStyle = rgba(cfg.lineColor, 0.24 * opacityMul);
-        }
-        ctx.moveTo(ox, oy);
-        ctx.lineTo(ox + dx, oy + dy);
-        ctx.stroke();
-      }
-      ctx.restore();
+    // 2–5. Render active grid style (lines, sub-grid, arcs, angles)
+    if (gridStyle && typeof gridStyle.drawGrid === 'function') {
+      gridStyle.drawGrid(ctx, m, cfg, helpers);
     }
 
     // Helper to mask a grid-snapped rectangle cleanly
@@ -517,67 +451,10 @@
       }
     }
 
-    // 8. Ruler Numbers
-    const labelFontSize = Math.max(
-      8,
-      Math.min(
-        Math.round(m.pxPerUnit * 0.25),
-        Math.round(Math.min(m.offsetX, m.offsetY) * 0.46),
-        22
-      )
-    );
-    const labelGap = Math.max(6, Math.round(labelFontSize * 0.78));
-
-    ctx.save();
-    ctx.fillStyle = rgba(cfg.lineColor, 0.72 * Math.min(1.2, opacityMul));
-    ctx.font = `500 ${labelFontSize}px "JetBrains Mono", Inter, monospace`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    // Top numbers
-    if (cfg.showNumbersTop) {
-      const ty = m.offsetY - labelGap;
-      for (let c = 0; c <= m.cols; c++) {
-        ctx.fillText(String(c), xOfCol(c), ty);
-      }
+    // 8. Ruler Numbers & External Ticks (delegated to active grid style)
+    if (gridStyle && typeof gridStyle.drawRulers === 'function') {
+      gridStyle.drawRulers(ctx, m, cfg, helpers);
     }
-
-    // Bottom numbers
-    if (cfg.showNumbersBottom) {
-      const by = m.offsetY + m.gridH + labelGap;
-      for (let c = 0; c <= m.cols; c++) {
-        ctx.fillText(String(c), xOfCol(c), by);
-      }
-    }
-
-    // Side numbers (Left & Right)
-    if (cfg.showNumbersSides) {
-      const lx = m.offsetX - labelGap;
-      const rx = m.offsetX + m.gridW + labelGap;
-
-      for (let r = 0; r <= m.rows; r++) {
-        const y = yOfOriginRow(r);
-        const txt = String(r);
-
-        if (cfg.rotateSideNumbers) {
-          ctx.save();
-          ctx.translate(lx, y);
-          ctx.rotate(-Math.PI / 2);
-          ctx.fillText(txt, 0, 0);
-          ctx.restore();
-
-          ctx.save();
-          ctx.translate(rx, y);
-          ctx.rotate(Math.PI / 2);
-          ctx.fillText(txt, 0, 0);
-          ctx.restore();
-        } else {
-          ctx.fillText(txt, lx, y);
-          ctx.fillText(txt, rx, y);
-        }
-      }
-    }
-    ctx.restore();
 
     // 9. Optional technical spec badge in bottom margin
     if (cfg.showSpecBadge) {
