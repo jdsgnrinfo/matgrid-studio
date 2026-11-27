@@ -180,6 +180,13 @@
               <label>Elementos de cuadrícula</label>
               <div class="toggle-list">
                 <label class="toggle-row">
+                  <span>Espacio para barra de tareas</span>
+                  <span class="ds-switch">
+                    <input type="checkbox" id="taskbarOffset" />
+                    <span class="ds-switch-track"></span>
+                  </span>
+                </label>
+                <label class="toggle-row">
                   <span>Sub-divisiones (0.5 cm / 5 mm)</span>
                   <span class="ds-switch">
                     <input type="checkbox" id="showSubgrid" />
@@ -229,6 +236,14 @@
                   </span>
                 </label>
               </div>
+            </div>
+
+            <div class="control-group hidden" id="taskbarHeightBox">
+              <div class="group-header">
+                <label for="taskbarHeightPx">Altura de barra inferior</label>
+                <span class="ds-slider-value tabular" id="taskbarHeightVal">48 px</span>
+              </div>
+              <input type="range" id="taskbarHeightPx" class="ds-slider" min="32" max="120" step="4" />
             </div>
 
             <div class="control-group">
