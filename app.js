@@ -97,6 +97,8 @@
     gridStyle: 'cutting-mat',
     marginCm: 1.8,
     majorEvery: 5,
+    taskbarOffset: false,
+    taskbarHeightPx: 48,
     showSubgrid: false,
     showAngles: true,
     showNumbersTop: true,
@@ -565,6 +567,11 @@
     $('majorEvery').value = state.majorEvery;
     $('majorVal').textContent = `${state.majorEvery} ${state.unit}`;
 
+    $('taskbarOffset').checked = !!state.taskbarOffset;
+    $('taskbarHeightPx').value = state.taskbarHeightPx;
+    $('taskbarHeightVal').textContent = `${Math.round(state.taskbarHeightPx)} px`;
+    $('taskbarHeightBox').classList.toggle('hidden', !state.taskbarOffset);
+
     $('showSubgrid').checked = !!state.showSubgrid;
     $('showAngles').checked = !!state.showAngles;
     $('showNumbersTop').checked = !!state.showNumbersTop;
@@ -734,6 +741,12 @@
       updateSliderFill(e.target);
       scheduleRender();
     });
+    $('taskbarHeightPx').addEventListener('input', (e) => {
+      state.taskbarHeightPx = Number(e.target.value);
+      $('taskbarHeightVal').textContent = `${Math.round(state.taskbarHeightPx)} px`;
+      updateSliderFill(e.target);
+      scheduleRender();
+    });
     $('gridOpacity').addEventListener('input', (e) => {
       state.gridOpacity = Number(e.target.value);
       $('gridOpacityVal').textContent = `${Math.round(state.gridOpacity * 100)}%`;
@@ -767,13 +780,17 @@
 
     // Checkboxes
     const checkboxKeys = [
-      'showSubgrid', 'showAngles', 'showNumbersTop', 'showNumbersSides',
+      'taskbarOffset', 'showSubgrid', 'showAngles', 'showNumbersTop', 'showNumbersSides',
       'showNumbersBottom', 'rotateSideNumbers', 'showSpecBadge', 'matteTexture',
       'showShadows', 'showLightGlow', 'shadowFlip', 'showCenterBox', 'showCornerAccent', 'showNoteBox'
     ];
     for (const key of checkboxKeys) {
       $(key).addEventListener('change', (e) => {
         state[key] = e.target.checked;
+        if (key === 'taskbarOffset') {
+          $('taskbarHeightBox').classList.toggle('hidden', !state.taskbarOffset);
+          syncAllSliders();
+        }
         if (key === 'showShadows' || key === 'showLightGlow') {
           $('shadowControlsBox').classList.toggle('hidden', !state.showShadows);
           $('lightGlowControlsBox').classList.toggle('hidden', !state.showLightGlow);
