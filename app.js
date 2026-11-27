@@ -1,9 +1,9 @@
 /**
- * MatGrid Studio — Application Controller, Presets, Profiles & 1:1 Calibrator
+ * MatGrid Studio — Application Controller, Nexo Core Dropdowns,
+ * Figma-Style Infinite Canvas (Wheel/Pinch Zoom + Pan) & 1:1 Calibrator
  */
 
 (function () {
-  const STORAGE_KEY_PROFILES = 'matgrid_profiles_v1';
   const STORAGE_KEY_LAST = 'matgrid_last_state_v1';
 
   const SCREEN_PRESETS = [
@@ -20,6 +20,17 @@
     { id: 'mbp-16', name: 'MacBook Pro 16" (3456×2234)', resW: 3456, resH: 2234, diag: 16.2 },
     { id: 'mba-13', name: 'MacBook Air 13.6" (2560×1664)', resW: 2560, resH: 1664, diag: 13.6 },
     { id: 'studio-27', name: 'Apple Studio Display 27" 5K (5120×2880)', resW: 5120, resH: 2880, diag: 27.0 },
+  ];
+
+  const ORIGIN_OPTIONS = [
+    { value: 'bottom-left', label: 'Inferior izquierda (clásico)' },
+    { value: 'top-left', label: 'Superior izquierda' },
+  ];
+
+  const NOTE_POSITION_OPTIONS = [
+    { value: 'bottom-right', label: 'Inferior derecha' },
+    { value: 'bottom-left', label: 'Inferior izquierda' },
+    { value: 'top-right', label: 'Superior derecha' },
   ];
 
   const THEMES = [
@@ -77,7 +88,7 @@
     presetId: '27-1440p',
     resW: 2560,
     resH: 1440,
-    scaleMode: 'diagonal', // 'diagonal' | 'dimensions' | 'ppi'
+    scaleMode: 'diagonal',
     diagInches: 27.0,
     physWidthCm: 59.7,
     directPpi: 108.8,
@@ -122,10 +133,21 @@
   };
 
   let state = loadLastState();
-  let profiles = loadProfiles();
   let renderQueued = false;
+  let lastRenderedW = 0;
+  let lastRenderedH = 0;
 
-  // DOM helpers
+  // Infinite canvas camera state
+  const cam = {
+    x: 0,
+    y: 0,
+    scale: 0.35,
+    minScale: 0.08,
+    maxScale: 4.0,
+    initialized: false,
+  };
+
+  const dropdowns = {};
   const $ = (id) => document.getElementById(id);
 
   function loadLastState() {
@@ -142,20 +164,6 @@
     } catch (_) {}
   }
 
-  function loadProfiles() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY_PROFILES);
-      if (raw) return JSON.parse(raw);
-    } catch (_) {}
-    return [];
-  }
-
-  function saveProfiles() {
-    try {
-      localStorage.setItem(STORAGE_KEY_PROFILES, JSON.stringify(profiles));
-    } catch (_) {}
-  }
-
   let toastTimer = null;
   function showToast(msg) {
     const el = $('toast');
@@ -165,16 +173,285 @@
     toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
   }
 
-  // Populate static selects & theme swatches
-  function initPresetsAndThemes() {
-    const presetSel = $('presetSelect');
-    presetSel.innerHTML = '';
-    for (const p of SCREEN_PRESETS) {
-      const opt = document.createElement('option');
-      opt.value = p.id;
-      opt.textContent = p.name;
-      presetSel.appendChild(opt);
+  /* ========================================================================
+     Nexo Core Custom Dropdown Component (.ds-dropdown)
+     ======================================================================== */
+  function createDropdown(containerId, options, onChange) {
+    const root = $(containerId);
+    root.innerHTML = `
+      <button type="button" class="ds-dropdown-trigger" aria-haspopup="listbox" aria-expanded="false">
+        <span class="ds-dropdown-label"></span>
+        <svg class="ds-dropdown-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="ds-dropdown-menu" role="listbox"></div>
+    `;
+
+    const trigger = root.querySelector('.ds-dropdown-trigger');
+    const labelEl = root.querySelector('.ds-dropdown-label');
+    const menu = root.querySelector('.ds-dropdown-menu');
+    let currentVal = options[0] ? options[0].value : '';
+
+    function closeAll(except) {
+      document.querySelectorAll('.ds-dropdown.is-open').forEach(el => {
+        if (el !== except) {
+          el.classList.remove('is-open', 'open-up');
+          const t = el.querySelector('.ds-dropdown-trigger');
+          if (t) t.setAttribute('aria-expanded', 'false');
+        }
+      });
     }
+
+    function renderMenu() {
+      menu.innerHTML = '';
+      for (const opt of options) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ds-dropdown-option' + (opt.value === currentVal ? ' is-selected' : '');
+        btn.setAttribute('role', 'option');
+        btn.setAttribute('aria-selected', String(opt.value === currentVal));
+        btn.innerHTML = `
+          <span>${opt.label}</span>
+          <svg class="ds-dropdown-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        `;
+        btn.addEventListener('click', () => {
+          setValue(opt.value);
+          closeAll(null);
+          if (onChange) onChange(opt.value);
+        });
+        menu.appendChild(btn);
+      }
+    }
+
+    function setValue(val) {
+      currentVal = val;
+      const found = options.find(o => o.value === val) || options[0];
+      labelEl.textContent = found ? found.label : '';
+      renderMenu();
+    }
+
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !root.classList.contains('is-open');
+      closeAll(root);
+      if (willOpen) {
+        const rect = root.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom;
+        root.classList.toggle('open-up', spaceBelow < 240 && rect.top > 240);
+        root.classList.add('is-open');
+        trigger.setAttribute('aria-expanded', 'true');
+      } else {
+        root.classList.remove('is-open', 'open-up');
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    setValue(currentVal);
+    return { setValue };
+  }
+
+  document.addEventListener('click', () => {
+    document.querySelectorAll('.ds-dropdown.is-open').forEach(el => {
+      el.classList.remove('is-open', 'open-up');
+      const t = el.querySelector('.ds-dropdown-trigger');
+      if (t) t.setAttribute('aria-expanded', 'false');
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.ds-dropdown.is-open').forEach(el => {
+        el.classList.remove('is-open', 'open-up');
+      });
+    }
+  });
+
+  /* ========================================================================
+     Figma-Style Infinite Canvas (Wheel Zoom, Trackpad/Touch Pinch, Drag Pan)
+     ======================================================================== */
+  function applyCamera() {
+    const world = $('canvasWorld');
+    const stage = $('infiniteStage');
+    const badge = $('zoomBadge');
+    world.style.transform = `translate3d(${cam.x.toFixed(2)}px, ${cam.y.toFixed(2)}px, 0) scale(${cam.scale.toFixed(5)})`;
+
+    // Sync subtle dot-grid pan with world movement
+    const dotSize = Math.max(12, Math.min(48, 24 * Math.max(0.5, Math.min(2, cam.scale * 1.4))));
+    stage.style.backgroundSize = `${dotSize.toFixed(1)}px ${dotSize.toFixed(1)}px`;
+    stage.style.backgroundPosition = `${(cam.x % dotSize).toFixed(1)}px ${(cam.y % dotSize).toFixed(1)}px`;
+
+    badge.textContent = `${Math.round(cam.scale * 100)}%`;
+  }
+
+  function fitCanvasToStage() {
+    const stage = $('infiniteStage');
+    const canvas = $('previewCanvas');
+    const sw = stage.clientWidth;
+    const sh = stage.clientHeight;
+    const cw = canvas.width || state.resW || 2560;
+    const ch = canvas.height || state.resH || 1440;
+    if (sw <= 0 || sh <= 0) return;
+
+    const pad = 48;
+    const scale = Math.min((sw - pad * 2) / cw, (sh - pad * 2) / ch, 1);
+    cam.scale = Math.max(cam.minScale, Math.min(cam.maxScale, scale));
+    cam.x = (sw - cw * cam.scale) / 2;
+    cam.y = (sh - ch * cam.scale) / 2;
+    cam.initialized = true;
+    applyCamera();
+  }
+
+  function zoomAtPoint(newScale, clientX, clientY) {
+    const stage = $('infiniteStage');
+    const rect = stage.getBoundingClientRect();
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+
+    const clamped = Math.max(cam.minScale, Math.min(cam.maxScale, newScale));
+    const ratio = clamped / cam.scale;
+    cam.x = px - (px - cam.x) * ratio;
+    cam.y = py - (py - cam.y) * ratio;
+    cam.scale = clamped;
+    applyCamera();
+  }
+
+  function initInfiniteCanvas() {
+    const stage = $('infiniteStage');
+
+    // Wheel zoom (mouse wheel & trackpad pinch with ctrlKey)
+    stage.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      // Trackpad pinch sets ctrlKey=true with finer deltas; mouse wheel has larger deltas
+      const sensitivity = e.ctrlKey ? 0.01 : 0.0018;
+      const factor = Math.exp(-e.deltaY * sensitivity);
+      zoomAtPoint(cam.scale * factor, e.clientX, e.clientY);
+    }, { passive: false });
+
+    // Pointer Events for 1-finger/mouse pan & 2-finger touch pinch-to-zoom
+    const pointers = new Map();
+    let isPanning = false;
+    let panStartX = 0;
+    let panStartY = 0;
+    let camStartX = 0;
+    let camStartY = 0;
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+    let pinchLastMid = null;
+
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('#zoomBadge')) return;
+      stage.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (pointers.size === 1) {
+        isPanning = true;
+        panStartX = e.clientX;
+        panStartY = e.clientY;
+        camStartX = cam.x;
+        camStartY = cam.y;
+        stage.classList.add('is-panning');
+      } else if (pointers.size === 2) {
+        isPanning = false;
+        const pts = Array.from(pointers.values());
+        pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+        pinchStartScale = cam.scale;
+        pinchLastMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+      }
+    });
+
+    stage.addEventListener('pointermove', (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (pointers.size === 1 && isPanning) {
+        cam.x = camStartX + (e.clientX - panStartX);
+        cam.y = camStartY + (e.clientY - panStartY);
+        applyCamera();
+      } else if (pointers.size === 2) {
+        const pts = Array.from(pointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+        const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+
+        if (pinchLastMid) {
+          cam.x += mid.x - pinchLastMid.x;
+          cam.y += mid.y - pinchLastMid.y;
+        }
+        pinchLastMid = mid;
+
+        const targetScale = pinchStartScale * (dist / pinchStartDist);
+        zoomAtPoint(targetScale, mid.x, mid.y);
+      }
+    });
+
+    function releasePointer(e) {
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) {
+        pinchLastMid = null;
+      }
+      if (pointers.size === 1) {
+        const remaining = Array.from(pointers.values())[0];
+        isPanning = true;
+        panStartX = remaining.x;
+        panStartY = remaining.y;
+        camStartX = cam.x;
+        camStartY = cam.y;
+      } else if (pointers.size === 0) {
+        isPanning = false;
+        stage.classList.remove('is-panning');
+      }
+    }
+
+    stage.addEventListener('pointerup', releasePointer);
+    stage.addEventListener('pointercancel', releasePointer);
+
+    // Double-click or click zoom badge to smoothly re-center & fit
+    stage.addEventListener('dblclick', (e) => {
+      if (e.target.closest('#zoomBadge')) return;
+      fitCanvasToStage();
+    });
+
+    $('zoomBadge').addEventListener('click', () => {
+      fitCanvasToStage();
+    });
+
+    // Keep centered nicely on window resize
+    window.addEventListener('resize', () => {
+      fitCanvasToStage();
+    });
+  }
+
+  /* ========================================================================
+     UI Setup & State Sync
+     ======================================================================== */
+  function initPresetsAndThemes() {
+    dropdowns.preset = createDropdown(
+      'presetDropdown',
+      SCREEN_PRESETS.map(p => ({ value: p.id, label: p.name })),
+      (val) => {
+        const p = SCREEN_PRESETS.find(item => item.id === val);
+        state.presetId = val;
+        if (p && p.resW) {
+          state.resW = p.resW;
+          state.resH = p.resH;
+          state.diagInches = p.diag;
+          state.scaleMode = 'diagonal';
+          const m = window.MatGridRenderer.computeMetrics(state);
+          state.physWidthCm = Number(m.physWidthCm.toFixed(1));
+          state.directPpi = Number(m.ppi.toFixed(1));
+          syncUIFromState();
+          scheduleRender();
+        }
+      }
+    );
+
+    dropdowns.origin = createDropdown('originDropdown', ORIGIN_OPTIONS, (val) => {
+      state.originCorner = val;
+      scheduleRender();
+    });
+
+    dropdowns.notePosition = createDropdown('notePositionDropdown', NOTE_POSITION_OPTIONS, (val) => {
+      state.notePosition = val;
+      scheduleRender();
+    });
 
     const themeGrid = $('themeGrid');
     themeGrid.innerHTML = '';
@@ -202,32 +479,38 @@
     }
   }
 
-  function refreshProfileSelect(selectedName) {
-    const sel = $('profileSelect');
-    sel.innerHTML = '';
-    const def = document.createElement('option');
-    def.value = '';
-    def.textContent = profiles.length ? 'Mis equipos guardados...' : 'Sin perfiles guardados';
-    sel.appendChild(def);
+  function updateSliderFill(el) {
+    if (!el) return;
+    const min = Number(el.min) || 0;
+    const max = Number(el.max) || 100;
+    const val = Number(el.value) || 0;
+    const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+    el.style.setProperty('--slider-pct', `${pct.toFixed(1)}%`);
+  }
 
-    for (const prof of profiles) {
-      const opt = document.createElement('option');
-      opt.value = prof.name;
-      opt.textContent = `${prof.name} (${prof.config.resW}×${prof.config.resH})`;
-      if (selectedName && prof.name === selectedName) opt.selected = true;
-      sel.appendChild(opt);
-    }
+  function syncAllSliders() {
+    document.querySelectorAll('.ds-slider').forEach(updateSliderFill);
+  }
+
+  function applyAppTheme(theme) {
+    const resolved = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', resolved);
+    $('iconSun').classList.toggle('hidden', resolved !== 'dark');
+    $('iconMoon').classList.toggle('hidden', resolved === 'dark');
+    try { localStorage.setItem('matgrid_ui_theme', resolved); } catch (_) {}
   }
 
   function syncUIFromState() {
-    $('presetSelect').value = state.presetId || 'custom';
+    dropdowns.preset.setValue(state.presetId || 'custom');
+    dropdowns.origin.setValue(state.originCorner || 'bottom-left');
+    dropdowns.notePosition.setValue(state.notePosition || 'bottom-right');
+
     $('resW').value = state.resW;
     $('resH').value = state.resH;
     $('diagInches').value = state.diagInches;
     $('physWidthCm').value = state.physWidthCm;
     $('directPpi').value = state.directPpi;
 
-    // Scale mode buttons
     document.querySelectorAll('#scaleModeGroup .ds-tab').forEach(b => {
       b.classList.toggle('active', b.dataset.mode === state.scaleMode);
     });
@@ -235,7 +518,6 @@
     $('modeDimensionsBox').classList.toggle('hidden', state.scaleMode !== 'dimensions');
     $('modePpiBox').classList.toggle('hidden', state.scaleMode !== 'ppi');
 
-    // Unit
     document.querySelectorAll('#unitGroup .ds-tab').forEach(b => {
       b.classList.toggle('active', b.dataset.unit === state.unit);
     });
@@ -252,9 +534,7 @@
     $('showNumbersBottom').checked = !!state.showNumbersBottom;
     $('rotateSideNumbers').checked = !!state.rotateSideNumbers;
     $('showSpecBadge').checked = !!state.showSpecBadge;
-    $('originCorner').value = state.originCorner;
 
-    // Style
     document.querySelectorAll('.theme-card').forEach(c => {
       c.classList.toggle('active', c.dataset.themeId === state.themeId);
     });
@@ -280,7 +560,6 @@
     $('lightGlowControlsBox').classList.toggle('hidden', !state.showLightGlow);
     $('lightDirectionBox').classList.toggle('hidden', !state.showShadows && !state.showLightGlow);
 
-    // Blocks
     $('showCenterBox').checked = !!state.showCenterBox;
     $('centerTitle').value = state.centerTitle;
     $('centerBoxW').value = state.centerBoxW;
@@ -293,30 +572,8 @@
     $('noteText').value = state.noteText;
     $('noteBoxW').value = state.noteBoxW;
     $('noteBoxH').value = state.noteBoxH;
-    $('notePosition').value = state.notePosition;
 
     syncAllSliders();
-  }
-
-  function updateSliderFill(el) {
-    if (!el) return;
-    const min = Number(el.min) || 0;
-    const max = Number(el.max) || 100;
-    const val = Number(el.value) || 0;
-    const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
-    el.style.setProperty('--slider-pct', `${pct.toFixed(1)}%`);
-  }
-
-  function syncAllSliders() {
-    document.querySelectorAll('.ds-slider').forEach(updateSliderFill);
-  }
-
-  function applyAppTheme(theme) {
-    const resolved = theme === 'light' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', resolved);
-    $('iconSun').classList.toggle('hidden', resolved !== 'dark');
-    $('iconMoon').classList.toggle('hidden', resolved === 'dark');
-    try { localStorage.setItem('matgrid_ui_theme', resolved); } catch (_) {}
   }
 
   function updateMetricsDisplay(m) {
@@ -326,7 +583,6 @@
     $('metricPxCm').textContent = `${m.pxPerUnit.toFixed(2)} px/${u}`;
     $('metricPhys').textContent = `${m.physWidthCm.toFixed(1)} × ${m.physHeightCm.toFixed(1)} cm`;
     $('metricGrid').textContent = `${m.cols} × ${m.rows} ${u}`;
-    $('stageSummary').textContent = `${m.resW} × ${m.resH} px  ·  ${m.diagInches.toFixed(1)}"  ·  ${m.ppi.toFixed(1)} PPI  ·  ${m.cols} × ${m.rows} ${u}`;
   }
 
   function renderNow() {
@@ -335,6 +591,13 @@
     const metrics = window.MatGridRenderer.renderWallpaper(canvas, state);
     updateMetricsDisplay(metrics);
     saveLastState();
+
+    // Auto-fit on first render or whenever resolution dimensions change
+    if (!cam.initialized || lastRenderedW !== metrics.resW || lastRenderedH !== metrics.resH) {
+      lastRenderedW = metrics.resW;
+      lastRenderedH = metrics.resH;
+      fitCanvasToStage();
+    }
   }
 
   function scheduleRender() {
@@ -344,7 +607,7 @@
   }
 
   function bindEvents() {
-    // Tabs (sidebar navigation)
+    // Sidebar tabs
     document.querySelectorAll('.arc-sidebar .sidebar-top .ds-tab').forEach(tab => {
       tab.addEventListener('click', () => {
         const target = tab.dataset.tab;
@@ -357,23 +620,6 @@
           p.classList.toggle('active', p.id === `tab-${target}`);
         });
       });
-    });
-
-    // Presets
-    $('presetSelect').addEventListener('change', (e) => {
-      const p = SCREEN_PRESETS.find(item => item.id === e.target.value);
-      state.presetId = e.target.value;
-      if (p && p.resW) {
-        state.resW = p.resW;
-        state.resH = p.resH;
-        state.diagInches = p.diag;
-        state.scaleMode = 'diagonal';
-        const m = window.MatGridRenderer.computeMetrics(state);
-        state.physWidthCm = Number(m.physWidthCm.toFixed(1));
-        state.directPpi = Number(m.ppi.toFixed(1));
-        syncUIFromState();
-        scheduleRender();
-      }
     });
 
     // Detect current screen resolution
@@ -397,7 +643,7 @@
         state[key] = v;
         if (markCustom) {
           state.presetId = 'custom';
-          $('presetSelect').value = 'custom';
+          dropdowns.preset.setValue('custom');
         }
         const m = window.MatGridRenderer.computeMetrics(state);
         if (key !== 'physWidthCm') state.physWidthCm = Number(m.physWidthCm.toFixed(1));
@@ -437,7 +683,7 @@
       });
     });
 
-    // Ranges
+    // Sliders
     $('marginCm').addEventListener('input', (e) => {
       state.marginCm = Number(e.target.value);
       $('marginVal').textContent = `${state.marginCm.toFixed(1)} cm`;
@@ -475,7 +721,7 @@
       scheduleRender();
     });
 
-    // Nexo Core UI Theme Toggle (Dark / Light)
+    // Theme toggle
     $('btnThemeToggle').addEventListener('click', () => {
       const current = document.documentElement.getAttribute('data-theme') || 'dark';
       applyAppTheme(current === 'dark' ? 'light' : 'dark');
@@ -499,16 +745,6 @@
         scheduleRender();
       });
     }
-
-    // Selects
-    $('originCorner').addEventListener('change', (e) => {
-      state.originCorner = e.target.value;
-      scheduleRender();
-    });
-    $('notePosition').addEventListener('change', (e) => {
-      state.notePosition = e.target.value;
-      scheduleRender();
-    });
 
     // Colors
     const bindColor = (id, key, hexId) => {
@@ -544,54 +780,6 @@
       });
     }
 
-    // Zoom controls
-    $('btnZoomFit').addEventListener('click', () => {
-      $('canvasViewport').classList.remove('zoom-100');
-      $('btnZoomFit').classList.add('active');
-      $('btnZoom100').classList.remove('active');
-    });
-    $('btnZoom100').addEventListener('click', () => {
-      $('canvasViewport').classList.add('zoom-100');
-      $('btnZoom100').classList.add('active');
-      $('btnZoomFit').classList.remove('active');
-    });
-
-    // Profiles
-    $('profileSelect').addEventListener('change', (e) => {
-      const name = e.target.value;
-      if (!name) return;
-      const found = profiles.find(p => p.name === name);
-      if (found) {
-        state = { ...DEFAULT_STATE, ...found.config };
-        syncUIFromState();
-        scheduleRender();
-        showToast(`Perfil cargado: ${name}`);
-      }
-    });
-
-    $('btnSaveProfile').addEventListener('click', () => {
-      const suggested = `Equipo ${state.resW}×${state.resH}`;
-      const name = window.prompt('Nombre para este equipo / perfil:', suggested);
-      if (!name || !name.trim()) return;
-      const clean = name.trim();
-      const idx = profiles.findIndex(p => p.name.toLowerCase() === clean.toLowerCase());
-      const entry = { name: clean, config: { ...state } };
-      if (idx >= 0) profiles[idx] = entry;
-      else profiles.push(entry);
-      saveProfiles();
-      refreshProfileSelect(clean);
-      showToast(`Perfil guardado: ${clean}`);
-    });
-
-    $('btnDeleteProfile').addEventListener('click', () => {
-      const name = $('profileSelect').value;
-      if (!name) return;
-      profiles = profiles.filter(p => p.name !== name);
-      saveProfiles();
-      refreshProfileSelect();
-      showToast(`Perfil eliminado: ${name}`);
-    });
-
     // Export PNG at exact native resolution
     $('btnExport').addEventListener('click', () => {
       const canvas = $('previewCanvas');
@@ -611,7 +799,7 @@
     });
 
     // 1:1 Physical Calibrator Modal
-    const CARD_WIDTH_INCHES = 85.60 / 25.4; // ISO/IEC 7810 ID-1 standard credit card
+    const CARD_WIDTH_INCHES = 85.60 / 25.4;
     const CARD_HEIGHT_INCHES = 53.98 / 25.4;
 
     function updateCalCard(cssPpi) {
@@ -667,11 +855,10 @@
     applyAppTheme('dark');
   }
   initPresetsAndThemes();
-  refreshProfileSelect();
   syncUIFromState();
   bindEvents();
+  initInfiniteCanvas();
 
-  // Wait for web fonts so canvas text renders with Inter / JetBrains Mono
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => renderNow());
   } else {
