@@ -56,17 +56,22 @@
     const marginCm = Math.max(0.2, Number(cfg.marginCm) || 1.2);
     const marginPx = marginCm * pxPerCm;
 
+    const taskbarPx = cfg.taskbarOffset ? Math.max(0, Math.round(Number(cfg.taskbarHeightPx) || 48)) : 0;
+    const usableH = Math.max(120, resH - taskbarPx);
+
     const cols = Math.max(4, Math.floor((resW - 2 * marginPx) / pxPerUnit));
-    const rows = Math.max(3, Math.floor((resH - 2 * marginPx) / pxPerUnit));
+    const rows = Math.max(3, Math.floor((usableH - 2 * marginPx) / pxPerUnit));
 
     const gridW = cols * pxPerUnit;
     const gridH = rows * pxPerUnit;
     const offsetX = (resW - gridW) / 2;
-    const offsetY = (resH - gridH) / 2;
+    const offsetY = (usableH - gridH) / 2;
 
     return {
       resW,
       resH,
+      usableH,
+      taskbarPx,
       ppi,
       pxPerCm,
       pxPerUnit,
@@ -466,7 +471,7 @@
       ctx.font = `500 ${specSize}px "JetBrains Mono", monospace`;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
-      const sy = m.offsetY + m.gridH + (m.resH - (m.offsetY + m.gridH)) * 0.55;
+      const sy = m.offsetY + m.gridH + (m.usableH - (m.offsetY + m.gridH)) * 0.55;
       ctx.fillText(specText, m.offsetX + m.gridW, sy);
       ctx.restore();
     }
