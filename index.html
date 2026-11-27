@@ -40,9 +40,19 @@
       </div>
     </header>
 
-    <!-- Main Workspace -->
+    <!-- Main Workspace (Figma-style: Canvas left, compact Inspector right) -->
     <div class="workspace">
-      <!-- Nexo Core Floating Sidebar Card -->
+      <!-- Figma-Style Infinite Canvas Stage -->
+      <main class="infinite-stage" id="infiniteStage" aria-label="Lienzo infinito interactivo">
+        <div class="canvas-world" id="canvasWorld">
+          <div class="canvas-frame" id="canvasFrame">
+            <canvas id="previewCanvas"></canvas>
+          </div>
+        </div>
+        <button id="zoomBadge" class="zoom-hud tabular" title="Doble clic en el lienzo o clic aquí para centrar">100%</button>
+      </main>
+
+      <!-- Nexo Core Compact Right Inspector Panel -->
       <aside class="arc-sidebar">
         <div class="sidebar-top">
           <nav class="ds-tabs" role="tablist">
@@ -392,16 +402,6 @@
           </section>
         </div>
       </aside>
-
-      <!-- Figma-Style Infinite Canvas Stage -->
-      <main class="infinite-stage" id="infiniteStage" aria-label="Lienzo infinito interactivo">
-        <div class="canvas-world" id="canvasWorld">
-          <div class="canvas-frame" id="canvasFrame">
-            <canvas id="previewCanvas"></canvas>
-          </div>
-        </div>
-        <button id="zoomBadge" class="zoom-hud tabular" title="Doble clic en el lienzo o clic aquí para centrar">100%</button>
-      </main>
     </div>
   </div>
 
