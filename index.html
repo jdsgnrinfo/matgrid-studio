@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MatGrid Studio — Generador de Wallpapers con Escala Real en cm</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Nexo Core Sticky Topbar -->
+    <header class="arc-topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="brand-grid"></span>
+          <span class="brand-tri"></span>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-title-row">
+            <h1>MatGrid Studio</h1>
+            <span class="ds-badge ds-badge-blue">1:1 cm</span>
+          </div>
+          <p class="brand-sub">Wallpapers técnicos con cuadrícula física calibrada</p>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="profile-pill">
+          <label for="profileSelect" class="sr-only">Perfil guardado</label>
+          <select id="profileSelect" class="profile-select" title="Perfiles de pantalla guardados"></select>
+          <span class="pill-sep" aria-hidden="true"></span>
+          <button id="btnSaveProfile" class="ds-btn ds-btn-ghost ds-btn-sm" title="Guardar configuración actual como perfil">
+            Guardar
+          </button>
+          <button id="btnDeleteProfile" class="ds-btn ds-btn-ghost ds-btn-sm ds-btn-icon-sm" title="Eliminar perfil seleccionado" aria-label="Eliminar perfil">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnThemeToggle" class="ds-icon-btn" title="Cambiar tema claro / oscuro" aria-label="Cambiar tema">
+          <svg id="iconSun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg id="iconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+        <button id="btnCalibrate" class="ds-btn ds-btn-secondary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>
+          Calibrar 1:1
+        </button>
+        <button id="btnExport" class="ds-btn ds-btn-primary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          Descargar PNG
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Nexo Core Floating Sidebar Card -->
+      <aside class="arc-sidebar">
+        <div class="sidebar-top">
+          <nav class="ds-tabs" role="tablist">
+            <button class="ds-tab active" data-tab="screen" role="tab" aria-selected="true">Pantalla</button>
+            <button class="ds-tab" data-tab="grid" role="tab" aria-selected="false">Grid</button>
+            <button class="ds-tab" data-tab="style" role="tab" aria-selected="false">Estilo</button>
+            <button class="ds-tab" data-tab="blocks" role="tab" aria-selected="false">Textos</button>
+          </nav>
+        </div>
+
+        <div class="sidebar-scroll">
+          <!-- TAB 1: PANTALLA -->
+          <section class="tab-panel active" id="tab-screen">
+            <div class="control-group">
+              <div class="group-header">
+                <label for="presetSelect">Equipo / Monitor</label>
+                <button id="btnDetectScreen" class="link-btn" title="Detectar resolución del monitor actual">Detectar actual</button>
+              </div>
+              <select id="presetSelect" class="ds-select"></select>
+            </div>
+
+            <div class="control-group">
+              <label>Resolución nativa</label>
+              <div class="grid-2">
+                <div class="input-unit">
+                  <input type="number" id="resW" class="ds-input" min="640" max="15360" step="1" />
+                  <span>px W</span>
+                </div>
+                <div class="input-unit">
+                  <input type="number" id="resH" class="ds-input" min="480" max="8640" step="1" />
+                  <span>px H</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label>Método de cálculo físico</label>
+              <div class="ds-tabs ds-tabs-3" id="scaleModeGroup">
+                <button type="button" class="ds-tab active" data-mode="diagonal">Diagonal (")</button>
+                <button type="button" class="ds-tab" data-mode="dimensions">Ancho (cm)</button>
+                <button type="button" class="ds-tab" data-mode="ppi">PPI directo</button>
+              </div>
+            </div>
+
+            <div class="control-group" id="modeDiagonalBox">
+              <div class="group-header">
+                <label for="diagInches">Tamaño diagonal de pantalla</label>
+                <span class="ds-badge ds-badge-blue tabular" id="diagCmReadout"></span>
+              </div>
+              <div class="input-unit">
+                <input type="number" id="diagInches" class="ds-input" min="5" max="120" step="0.1" />
+                <span>pulgadas</span>
+              </div>
+              <p class="help-text">Ej: 13.3", 14", 15.6", 24", 27", 32", 34" ultrawide.</p>
+            </div>
+
+            <div class="control-group hidden" id="modeDimensionsBox">
+              <label for="physWidthCm">Ancho físico visible del panel</label>
+              <div class="input-unit">
+                <input type="number" id="physWidthCm" class="ds-input" min="10" max="300" step="0.1" />
+                <span>cm</span>
+              </div>
+              <p class="help-text">Mide con una regla el área iluminada de izquierda a derecha.</p>
+            </div>
+
+            <div class="control-group hidden" id="modePpiBox">
+              <label for="directPpi">Densidad de píxeles (PPI)</label>
+              <div class="input-unit">
+                <input type="number" id="directPpi" class="ds-input" min="40" max="600" step="0.1" />
+                <span>PPI</span>
+              </div>
+              <p class="help-text">Píxeles por pulgada exactos del panel (sin escalado del SO).</p>
+            </div>
+
+            <div class="ds-card-nested metrics-card">
+              <div class="metric">
+                <span class="metric-label">Densidad</span>
+                <span class="metric-val tabular" id="metricPpi">—</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label">Escala 1 cm</span>
+                <span class="metric-val tabular" id="metricPxCm">—</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label">Área física</span>
+                <span class="metric-val tabular" id="metricPhys">—</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label">Grid útil</span>
+                <span class="metric-val tabular" id="metricGrid">—</span>
+              </div>
+            </div>
+
+            <div class="ds-callout">
+              <strong>Escala 1:1 real:</strong> Al establecer el wallpaper en Windows o macOS, selecciona <em>"Rellenar"</em> o <em>"Centrar"</em> usando la resolución nativa exacta del monitor.
+            </div>
+          </section>
+
+          <!-- TAB 2: CUADRÍCULA -->
+          <section class="tab-panel" id="tab-grid">
+            <div class="control-group">
+              <label>Unidad de medida</label>
+              <div class="ds-tabs ds-tabs-2" id="unitGroup">
+                <button type="button" class="ds-tab active" data-unit="cm">Centímetros (cm)</button>
+                <button type="button" class="ds-tab" data-unit="in">Pulgadas (in)</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="group-header">
+                <label for="marginCm">Margen exterior mínimo</label>
+                <span class="ds-slider-value tabular" id="marginVal">1.8 cm</span>
+              </div>
+              <input type="range" id="marginCm" class="ds-slider" min="0.4" max="4.0" step="0.1" />
+            </div>
+
+            <div class="control-group">
+              <div class="group-header">
+                <label for="majorEvery">Línea principal cada</label>
+                <span class="ds-slider-value tabular" id="majorVal">5 cm</span>
+              </div>
+              <input type="range" id="majorEvery" class="ds-slider" min="2" max="10" step="1" />
+            </div>
+
+            <div class="control-group">
+              <label>Elementos de cuadrícula</label>
+              <div class="toggle-list">
+                <label class="toggle-row">
+                  <span>Sub-divisiones (0.5 cm / 5 mm)</span>
+                  <span class="ds-switch">
+                    <input type="checkbox" id="showSubgrid" />
+                    <span class="ds-switch-track"></span>
+                  </span>
+                </label>
+                <label class="toggle-row">
+                  <span>Guías de ángulo (15°–75°)</span>
+                  <span class="ds-switch">
+                    <input type="checkbox" id="showAngles" />
+                    <span class="ds-switch-track"></span>
+                  </span>
+                </label>
+                <label class="toggle-row">
+                  <span>Números en borde superior</span>
+                  <span class="ds-switch">
+                    <input type="checkbox" id="showNumbersTop" />
+                    <span class="ds-switch-track"></span>
+                  </span>
+                </label>
+                <label class="toggle-row">
+                  <span>Números en bordes laterales</span>
+                  <span class="ds-switch">
+                    <input type="checkbox" id="showNumbersSides" />
+                    <span class="ds-switch-track"></span>
+                  </span>
+                </label>
+                <label class="toggle-row">
+                  <span>Números en borde inferior</span>
+                  <span class="ds-switch">
+                    <input type="checkbox" id="showNumbersBottom" />
+                    <span class="ds-switch-track"></span>
+                  </span>
+                </label>
+                <label class="toggle-row">
+                  <span>Rotar números laterales</span>
+                  <span class="ds-switch">
+                    <input type="checkbox" id="rotateSideNumbers" />
+                    <span class="ds-switch-track"></span>
+                  </span>
+                </label>
+                <label class="toggle-row">
+                  <span>Insignia técnica en margen</span>
+                  <span class="ds-switch">
+                    <input type="checkbox" id="showSpecBadge" />
+                    <span class="ds-switch-track"></span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label for="originCorner">Esquina de origen (0, 0)</label>
+              <select id="originCorner" class="ds-select">
+                <option value="bottom-left">Inferior izquierda (clásico)</option>
+                <option value="top-left">Superior izquierda</option>
+              </select>
+            </div>
+          </section>
+
+          <!-- TAB 3: ESTILO -->
+          <section class="tab-panel" id="tab-style">
+            <div class="control-group">
+              <label>Paletas predefinidas</label>
+              <div class="theme-grid" id="themeGrid"></div>
+            </div>
+
+            <div class="control-group">
+              <label>Colores personalizados</label>
+              <div class="color-list">
+                <label class="color-row">
+                  <span>Fondo del tapete</span>
+                  <div class="color-input-wrap">
+                    <code id="bgColorHex">#115543</code>
+                    <input type="color" id="bgColor" />
+                  </div>
+                </label>
+                <label class="color-row">
+                  <span>Líneas y números</span>
+                  <div class="color-input-wrap">
+                    <code id="lineColorHex">#E8F5F0</code>
+                    <input type="color" id="lineColor" />
+                  </div>
+                </label>
+                <label class="color-row">
+                  <span>Texto principal</span>
+                  <div class="color-input-wrap">
+                    <code id="textColorHex">#FFFFFF</code>
+                    <input type="color" id="textColor" />
+                  </div>
+                </label>
+                <label class="color-row">
+                  <span>Acento (triángulo)</span>
+                  <div class="color-input-wrap">
+                    <code id="accentColorHex">#FF1A1A</code>
+                    <input type="color" id="accentColor" />
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="group-header">
+                <label for="gridOpacity">Intensidad de la cuadrícula</label>
+                <span class="ds-slider-value tabular" id="gridOpacityVal">100%</span>
+              </div>
+              <input type="range" id="gridOpacity" class="ds-slider" min="0.3" max="1.6" step="0.05" />
+            </div>
+
+            <div class="control-group">
+              <label>Acabado y luz</label>
+              <div class="toggle-list">
+                <label class="toggle-row">
+                  <span>Textura sutil mate de tapete</span>
+                  <span class="ds-switch">
+                    <input type="checkbox" id="matteTexture" />
+                    <span class="ds-switch-track"></span>
+                  </span>
+                </label>
+                <label class="toggle-row">
+                  <span>Sombras de ventana</span>
+                  <span class="ds-switch">
+                    <input type="checkbox" id="showShadows" />
+                    <span class="ds-switch-track"></span>
+                  </span>
+                </label>
+                <label class="toggle-row">
+                  <span>Resplandor de luz</span>
+                  <span class="ds-switch">
+                    <input type="checkbox" id="showLightGlow" />
+                    <span class="ds-switch-track"></span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="control-group hidden" id="shadowControlsBox">
+              <div class="group-header">
+                <label for="shadowIntensity">Intensidad de sombra</label>
+                <span class="ds-slider-value tabular" id="shadowIntensityVal">80%</span>
+              </div>
+              <input type="range" id="shadowIntensity" class="ds-slider" min="0.1" max="1.0" step="0.05" />
+            </div>
+
+            <div class="control-group hidden" id="lightGlowControlsBox">
+              <div class="group-header">
+                <label for="lightGlowIntensity">Intensidad de resplandor</label>
+                <span class="ds-slider-value tabular" id="lightGlowIntensityVal">80%</span>
+              </div>
+              <input type="range" id="lightGlowIntensity" class="ds-slider" min="0.1" max="1.2" step="0.05" />
+            </div>
+
+            <div class="control-group hidden" id="lightDirectionBox">
+              <label class="toggle-row">
+                <span>Invertir dirección de luz</span>
+                <span class="ds-switch">
+                  <input type="checkbox" id="shadowFlip" />
+                  <span class="ds-switch-track"></span>
+                </span>
+              </label>
+            </div>
+          </section>
+
+          <!-- TAB 4: TEXTOS -->
+          <section class="tab-panel" id="tab-blocks">
+            <div class="control-group">
+              <div class="group-header">
+                <label>Bloque central (título)</label>
+                <label class="ds-switch ds-switch-sm">
+                  <input type="checkbox" id="showCenterBox" />
+                  <span class="ds-switch-track"></span>
+                </label>
+              </div>
+              <input type="text" id="centerTitle" class="ds-input" placeholder="Stay Focused." />
+              <div class="grid-2 mt-8">
+                <div>
+                  <span class="sub-label">Ancho (unidades)</span>
+                  <input type="number" id="centerBoxW" class="ds-input" min="4" max="40" step="1" />
+                </div>
+                <div>
+                  <span class="sub-label">Alto (unidades)</span>
+                  <input type="number" id="centerBoxH" class="ds-input" min="2" max="16" step="1" />
+                </div>
+              </div>
+              <div class="mt-8">
+                <div class="group-header">
+                  <span class="sub-label">Escala tipográfica</span>
+                  <span class="ds-slider-value tabular" id="centerFontScaleVal">1.00x</span>
+                </div>
+                <input type="range" id="centerFontScale" class="ds-slider" min="0.5" max="1.8" step="0.05" />
+              </div>
+              <label class="toggle-row mt-8">
+                <span>Triángulo de acento en esquina</span>
+                <span class="ds-switch">
+                  <input type="checkbox" id="showCornerAccent" />
+                  <span class="ds-switch-track"></span>
+                </span>
+              </label>
+            </div>
+
+            <hr class="divider" />
+
+            <div class="control-group">
+              <div class="group-header">
+                <label>Bloque secundario (nota / cita)</label>
+                <label class="ds-switch ds-switch-sm">
+                  <input type="checkbox" id="showNoteBox" />
+                  <span class="ds-switch-track"></span>
+                </label>
+              </div>
+              <textarea id="noteText" class="ds-textarea" rows="4" placeholder="Escribe una nota o cita..."></textarea>
+              <div class="grid-2 mt-8">
+                <div>
+                  <span class="sub-label">Ancho (unidades)</span>
+                  <input type="number" id="noteBoxW" class="ds-input" min="5" max="30" step="1" />
+                </div>
+                <div>
+                  <span class="sub-label">Alto (unidades)</span>
+                  <input type="number" id="noteBoxH" class="ds-input" min="2" max="14" step="1" />
+                </div>
+              </div>
+              <div class="mt-8">
+                <span class="sub-label">Posición del bloque secundario</span>
+                <select id="notePosition" class="ds-select">
+                  <option value="bottom-right">Inferior derecha</option>
+                  <option value="bottom-left">Inferior izquierda</option>
+                  <option value="top-right">Superior derecha</option>
+                </select>
+              </div>
+            </div>
+          </section>
+        </div>
+      </aside>
+
+      <!-- Live Preview Stage Card -->
+      <main class="stage-card">
+        <div class="stage-toolbar">
+          <div class="ds-badge ds-badge-neutral tabular" id="stageSummary">2560 × 1440 px · 27.0" · 108.8 PPI · 56 × 30 cm</div>
+          <div class="ds-tabs ds-tabs-compact">
+            <button id="btnZoomFit" class="ds-tab active">Ajustar</button>
+            <button id="btnZoom100" class="ds-tab">100% px</button>
+          </div>
+        </div>
+
+        <div class="canvas-viewport" id="canvasViewport">
+          <div class="canvas-frame" id="canvasFrame">
+            <canvas id="previewCanvas"></canvas>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Nexo Core Dialog: 1:1 Physical Calibration -->
+  <div class="ds-overlay-backdrop hidden" id="calibrateModal" role="dialog" aria-modal="true" aria-labelledby="calTitle">
+    <div class="ds-dialog">
+      <div class="ds-dialog-header">
+        <div>
+          <h2 id="calTitle">Calibración física 1:1</h2>
+          <p class="ds-dialog-sub">Coloca una tarjeta estándar (8.56 cm) o una regla real sobre la pantalla y ajusta el deslizador hasta que coincidan exactamente.</p>
+        </div>
+        <button id="btnCloseCalibrate" class="ds-icon-btn ds-icon-btn-sm" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="ds-dialog-body">
+        <div class="cal-stage">
+          <div class="credit-card" id="calCard">
+            <div class="card-chip"></div>
+            <div class="card-label">TARJETA ESTÁNDAR · 85.6 × 53.98 mm</div>
+            <div class="card-ruler" id="calRuler"></div>
+          </div>
+        </div>
+
+        <div class="cal-controls">
+          <div class="group-header">
+            <label for="calSlider">Ajustar tamaño visual en este monitor</label>
+            <span class="ds-slider-value tabular" id="calReadout">108.8 PPI</span>
+          </div>
+          <input type="range" id="calSlider" class="ds-slider" min="50" max="320" step="0.5" />
+          <p class="help-text">
+            Factor de escala detectado: <code>devicePixelRatio = <span id="calDpr">1</span></code>.
+            Al aplicar, calcularemos el PPI físico nativo real de esta pantalla automáticamente.
+          </p>
+        </div>
+      </div>
+
+      <div class="ds-dialog-footer">
+        <button id="btnCancelCalibrate" class="ds-btn ds-btn-ghost">Cancelar</button>
+        <button id="btnApplyCalibrate" class="ds-btn ds-btn-primary">Aplicar PPI calibrado</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="ds-toast hidden" id="toast"></div>
+
+  <script src="shadow-asset.js"></script>
+  <script src="renderer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
