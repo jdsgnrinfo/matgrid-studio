@@ -117,25 +117,6 @@
               <p class="help-text">Píxeles por pulgada exactos del panel (sin escalado del SO).</p>
             </div>
 
-            <div class="ds-card-nested metrics-card">
-              <div class="metric">
-                <span class="metric-label">Densidad</span>
-                <span class="metric-val tabular" id="metricPpi">—</span>
-              </div>
-              <div class="metric">
-                <span class="metric-label">Escala 1 cm</span>
-                <span class="metric-val tabular" id="metricPxCm">—</span>
-              </div>
-              <div class="metric">
-                <span class="metric-label">Área física</span>
-                <span class="metric-val tabular" id="metricPhys">—</span>
-              </div>
-              <div class="metric">
-                <span class="metric-label">Grid útil</span>
-                <span class="metric-val tabular" id="metricGrid">—</span>
-              </div>
-            </div>
-
             <div class="ds-callout">
               <strong>Escala 1:1 real:</strong> Al establecer el wallpaper en Windows o macOS, selecciona <em>"Rellenar"</em> o <em>"Centrar"</em> usando la resolución nativa exacta del monitor.
             </div>
@@ -405,7 +386,31 @@
             <canvas id="previewCanvas"></canvas>
           </div>
         </div>
-        <button id="zoomBadge" class="zoom-hud tabular" title="Doble clic en el lienzo o clic aquí para centrar">100%</button>
+
+        <!-- Floating Nexo Core Specs & Zoom HUD -->
+        <div class="stage-hud" role="status" aria-label="Especificaciones físicas del monitor">
+          <div class="hud-item">
+            <span class="hud-label">Densidad</span>
+            <span class="hud-val tabular" id="metricPpi">—</span>
+          </div>
+          <span class="hud-sep" aria-hidden="true"></span>
+          <div class="hud-item">
+            <span class="hud-label">Escala</span>
+            <span class="hud-val tabular" id="metricPxCm">—</span>
+          </div>
+          <span class="hud-sep" aria-hidden="true"></span>
+          <div class="hud-item">
+            <span class="hud-label">Físico</span>
+            <span class="hud-val tabular" id="metricPhys">—</span>
+          </div>
+          <span class="hud-sep" aria-hidden="true"></span>
+          <div class="hud-item">
+            <span class="hud-label">Grid</span>
+            <span class="hud-val tabular" id="metricGrid">—</span>
+          </div>
+          <span class="hud-sep" aria-hidden="true"></span>
+          <button id="zoomBadge" class="hud-zoom tabular" title="Doble clic en el lienzo o clic aquí para centrar">100%</button>
+        </div>
       </main>
     </div>
   </div>
