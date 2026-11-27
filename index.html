@@ -96,7 +96,6 @@
                 <input type="number" id="diagInches" class="ds-input" min="5" max="120" step="0.1" />
                 <span>pulgadas</span>
               </div>
-              <p class="help-text">Ej: 13.3", 14", 15.6", 24", 27", 32", 34" ultrawide.</p>
             </div>
 
             <div class="control-group hidden" id="modeDimensionsBox">
@@ -115,6 +114,25 @@
                 <span>PPI</span>
               </div>
               <p class="help-text">Píxeles por pulgada exactos del panel (sin escalado del SO).</p>
+            </div>
+
+            <div class="spec-card" aria-label="Especificaciones físicas del monitor">
+              <div class="spec-row">
+                <span class="spec-label">Densidad</span>
+                <span class="spec-val tabular" id="metricPpi">—</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-label">Escala</span>
+                <span class="spec-val tabular" id="metricPxCm">—</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-label">Físico</span>
+                <span class="spec-val tabular" id="metricPhys">—</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-label">Grid</span>
+                <span class="spec-val tabular" id="metricGrid">—</span>
+              </div>
             </div>
           </section>
 
@@ -382,34 +400,7 @@
             <canvas id="previewCanvas"></canvas>
           </div>
         </div>
-
-        <!-- Floating Nexo Core Specs & Zoom HUD -->
-        <div class="stage-hud" role="status" aria-label="Especificaciones físicas del monitor">
-          <div class="hud-item">
-            <span class="hud-label">Densidad</span>
-            <span class="hud-val tabular" id="metricPpi">—</span>
-          </div>
-          <span class="hud-sep" aria-hidden="true"></span>
-          <div class="hud-item">
-            <span class="hud-label">Escala</span>
-            <span class="hud-val tabular" id="metricPxCm">—</span>
-          </div>
-          <span class="hud-sep" aria-hidden="true"></span>
-          <div class="hud-item">
-            <span class="hud-label">Físico</span>
-            <span class="hud-val tabular" id="metricPhys">—</span>
-          </div>
-          <span class="hud-sep" aria-hidden="true"></span>
-          <div class="hud-item">
-            <span class="hud-label">Grid</span>
-            <span class="hud-val tabular" id="metricGrid">—</span>
-          </div>
-          <span class="hud-sep" aria-hidden="true"></span>
-          <button id="zoomBadgeBtn" class="hud-item hud-zoom-btn" title="Clic aquí o doble clic en el lienzo para centrar">
-            <span class="hud-label">Zoom</span>
-            <span class="hud-val tabular" id="zoomBadge">100%</span>
-          </button>
-        </div>
+        <button id="zoomBadge" class="zoom-hud tabular" title="Doble clic en el lienzo o clic aquí para centrar">100%</button>
       </main>
     </div>
   </div>
