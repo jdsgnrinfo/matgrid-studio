@@ -900,6 +900,75 @@ input[type="number"].ds-input {
 }
 
 /* ==========================================================================
+   Grid Style Selector Cards (.grid-style-grid)
+   ========================================================================== */
+.grid-style-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.grid-style-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 9px 10px;
+  background: var(--ds-bg-recessed);
+  border: 1px solid var(--ds-border-default);
+  border-radius: 12px;
+  color: var(--ds-text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background 180ms var(--ds-ease-out), border-color 180ms var(--ds-ease-out), color 180ms var(--ds-ease-out);
+}
+
+.grid-style-card:hover {
+  border-color: var(--ds-border-strong);
+  background: var(--ds-bg-elevated);
+}
+
+.grid-style-card.active {
+  background: var(--ds-selection-bg);
+  color: var(--ds-selection-text);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.grid-style-thumb {
+  width: 100%;
+  height: 36px;
+  border-radius: 7px;
+  background: var(--ds-bg-surface);
+  border: 1px solid var(--ds-border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ds-text-secondary);
+  overflow: hidden;
+}
+
+.grid-style-card.active .grid-style-thumb {
+  background: rgba(17, 17, 19, 0.1);
+  border-color: rgba(17, 17, 19, 0.14);
+  color: var(--ds-selection-text);
+}
+
+[data-theme="light"] .grid-style-card.active .grid-style-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: var(--ds-selection-text);
+}
+
+.grid-style-thumb svg {
+  width: 46px;
+  height: 30px;
+}
+
+/* ==========================================================================
    Theme Chips & Color Pickers
    ========================================================================== */
 .theme-grid {
